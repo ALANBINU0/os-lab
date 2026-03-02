@@ -1,0 +1,132 @@
+
+#include <stdio.h>
+#include <limits.h>
+
+struct P {
+    int id, at, bt, pr, rt, ct, wt, tat;
+};
+
+void print(int n, struct P p[]) {
+    float avg = 0;
+    printf("PID AT BT CT TAT WT\n");
+    for(int i=0;i<n;i++){
+        printf("%2d %2d %2d %2d %3d %2d\n",
+               p[i].id,p[i].at,p[i].bt,p[i].ct,p[i].tat,p[i].wt);
+        avg += p[i].wt;
+    }
+    printf("Average WT = %.2f\n", avg/n);
+}
+
+/* FCFS */
+void fcfs(int n, struct P p[]){
+    for(int i=0;i<n-1;i++)
+        for(int j=i+1;j<n;j++)
+            if(p[i].at > p[j].at){
+                struct P t=p[i]; p[i]=p[j]; p[j]=t;
+            }
+
+    int t=0;
+    for(int i=0;i<n;i++){
+        if(t < p[i].at) t = p[i].at;
+        p[i].ct = t + p[i].bt;
+        p[i].tat = p[i].ct - p[i].at;
+        p[i].wt = p[i].tat - p[i].bt;
+        t = p[i].ct;
+    }
+    printf("\nFCFS\n"); print(n,p);
+}
+
+/* SJF Non-Preemptive */
+void sjf(int n, struct P p[]){
+    int done[n], t=0, c=0;
+    for(int i=0;i<n;i++) done[i]=0;
+
+    while(c<n){
+        int min=INT_MAX, idx=-1;
+        for(int i=0;i<n;i++)
+            if(!done[i] && p[i].at<=t && p[i].bt<min)
+                min=p[i].bt, idx=i;
+
+        if(idx==-1){ t++; continue; }
+
+        p[idx].ct=t+p[idx].bt;
+        p[idx].tat=p[idx].ct-p[idx].at;
+        p[idx].wt=p[idx].tat-p[idx].bt;
+        t=p[idx].ct; done[idx]=1; c++;
+    }
+    printf("\nSJF\n"); print(n,p);
+}
+
+/* Priority Non-Preemptive */
+void priority_np(int n, struct P p[]){
+    int done[n], t=0, c=0;
+    for(int i=0;i<n;i++) done[i]=0;
+
+    while(c<n){
+        int high=-1, idx=-1;
+        for(int i=0;i<n;i++)
+            if(!done[i] && p[i].at<=t && p[i].pr>high)
+                high=p[i].pr, idx=i;
+
+        if(idx==-1){ t++; continue; }
+
+        p[idx].ct=t+p[idx].bt;
+        p[idx].tat=p[idx].ct-p[idx].at;
+        p[idx].wt=p[idx].tat-p[idx].bt;
+        t=p[idx].ct; done[idx]=1; c++;
+    }
+    printf("\nPriority\n"); print(n,p);
+}
+
+/* Round Robin */
+void rr(int n, struct P p[], int q){
+    int t=0, c=0;
+    for(int i=0;i<n;i++) p[i].rt=p[i].bt;
+
+    while(c<n){
+        int exec=0;
+        for(int i=0;i<n;i++){
+            if(p[i].at<=t && p[i].rt>0){
+                exec=1;
+                if(p[i].rt>q) t+=q, p[i].rt-=q;
+                else{
+                    t+=p[i].rt;
+                    p[i].rt=0;
+                    p[i].ct=t;
+                    p[i].tat=t-p[i].at;
+                    p[i].wt=p[i].tat-p[i].bt;
+                    c++;
+                }
+            }
+        }
+        if(!exec) t++;
+    }
+    printf("\nRound Robin\n"); print(n,p);
+}
+
+int main(){
+    int n,ch,q=3;
+    struct P p[10], temp[10];
+
+    printf("No. of processes: ");
+    scanf("%d",&n);
+
+    for(int i=0;i<n;i++){
+        p[i].id=i+1;
+        printf("AT BT PR for P%d: ",i+1);
+        scanf("%d%d%d",&p[i].at,&p[i].bt,&p[i].pr);
+    }
+
+    while(1){
+        printf("\n1.FCFS 2.SJF 3.Priority 4.RR 5.Exit : ");
+        scanf("%d",&ch);
+
+        for(int i=0;i<n;i++) temp[i]=p[i];
+
+        if(ch==1) fcfs(n,temp);
+        else if(ch==2) sjf(n,temp);
+        else if(ch==3) priority_np(n,temp);
+        else if(ch==4) rr(n,temp,q);
+        else break;
+    }
+}
